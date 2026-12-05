@@ -13,16 +13,25 @@
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
-
 ```bash
 git clone https://github.com/kir58/python-project-317.git
 cd python-project-317
+uv sync
 ```
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+```bash
+uv run fastapi dev
+uv run ruff check .
+uv run python -m pytest
+```
+
+`make setup` подготавливает проект к проверкам. Отдельный workflow CI запускает `make setup`, `make lint` и `make test` при пушах и в pull request.
+
+## Деплой на Render
+
+Создайте Web Service из этого репозитория и выберите Docker. Оставьте поля команд сборки и запуска пустыми. В `Dockerfile` уже указаны `make build` для сборки и `make render-start` для запуска контейнера. В настройках сервиса добавьте переменную `SECRET_KEY` со случайным значением. Приложение использует порт из переменной `PORT`.
 
 ---
 

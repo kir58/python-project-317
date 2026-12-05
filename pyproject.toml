@@ -1,0 +1,15 @@
+[project]
+name = "python-project-317"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = ["fastapi[standard]"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.uv.workspace]
+
+[tool.fastapi]
+entrypoint = "page_analyzer.app:app"
