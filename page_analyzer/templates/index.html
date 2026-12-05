@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Анализатор страниц</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/main.css') }}">
+  </head>
+  <body class="px-4 text-gray-900">
+    <main class="mx-auto my-4 max-w-3xl rounded-lg border border-gray-200 bg-gray-50 p-6 sm:p-12">
+      <h1 class="mb-2 text-4xl font-normal sm:text-6xl">Анализатор страниц</h1>
+      <p class="mb-4 text-lg">Бесплатно проверяйте сайты на SEO-пригодность</p>
+      <form action="/urls" method="post" class="flex flex-col gap-3 sm:flex-row">
+        <label for="url-name" class="sr-only">URL для проверки</label>
+        <input
+          type="text"
+          id="url-name"
+          name="url"
+          placeholder="https://www.example.com"
+          value=""
+          class="w-full min-w-0 rounded text-lg"
+          required
+        >
+        <input
+          type="submit"
+          class="cursor-pointer rounded bg-blue-600 px-8 py-2 text-lg font-medium text-white uppercase hover:bg-blue-700"
+          value="Проверить"
+        >
+      </form>
+    </main>
+  </body>
+</html>

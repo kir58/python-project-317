@@ -1,14 +1,19 @@
 PORT ?= 8000
 
-.PHONY: setup install build dev start render-start lint test
+.PHONY: setup install build styles dev start render-start lint test
 
-setup: install
+setup: install styles
 
 install:
 	uv sync
 
-build:
-	uv sync --no-dev
+setup: install build-css
+
+# образ на render собирается этой целью
+build: install build-css
+
+build-css:
+	npm run build:css
 
 dev:
 	uv run fastapi dev --port $(PORT)

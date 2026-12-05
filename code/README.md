@@ -4,6 +4,7 @@
 
 ```bash
 uv sync
+make styles
 uv run fastapi dev
 uv run ruff check .
 uv run python -m pytest

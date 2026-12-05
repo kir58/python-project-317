@@ -17,6 +17,7 @@
 git clone https://github.com/kir58/python-project-317.git
 cd python-project-317
 uv sync
+make styles
 ```
 
 ## Использование
@@ -27,10 +28,12 @@ uv run ruff check .
 uv run python -m pytest
 ```
 
-`make setup` подготавливает проект к проверкам. Отдельный workflow CI запускает `make setup`, `make lint` и `make test` при пушах и в pull request.
+`make setup` устанавливает зависимости и собирает CSS. Отдельный workflow CI запускает `make setup`, `make lint` и `make test` при пушах и в pull request.
+
+Для сборки Tailwind CSS и плагина `@tailwindcss/forms` нужен Node.js 20 или новее с npm. После изменения шаблонов или исходного CSS выполни `npm run build:css`. Готовый файл доступен по адресу `/static/app.css`.
 
 ## Деплой на Render
-
+[Сайт](https://python-project-317.onrender.com/)
 Создайте Web Service из этого репозитория и выберите Docker. Оставьте поля команд сборки и запуска пустыми. В `Dockerfile` уже указаны `make build` для сборки и `make render-start` для запуска контейнера. В настройках сервиса добавьте переменную `SECRET_KEY` со случайным значением. Приложение использует порт из переменной `PORT`.
 
 ---
@@ -45,3 +48,4 @@ uv run python -m pytest
 ## О Хекслете
 
 [Хекслет](https://ru.hexlet.io/) — школа программирования: авторские программы обучения с практикой, поддержкой наставников и реальными проектами, которые остаются в резюме. Этот репозиторий — один из таких проектов.
+
