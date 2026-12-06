@@ -109,7 +109,12 @@ async def add_url(
 
     if error_message:
         flash(request, error_message, "error")
-        return templates.TemplateResponse(request=request, name="index.html", status_code=422, context={"messages": get_flashed_messages(request)})
+        return templates.TemplateResponse(
+            request=request,
+            name="index.html",
+            status_code=422,
+            context={"messages": get_flashed_messages(request), "submitted_url": url},
+        )
 
     parsed = urlparse(str(validated_url))
     normalized_url = f"{parsed.scheme}://{parsed.netloc}"

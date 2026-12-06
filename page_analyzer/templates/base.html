@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Анализатор страниц{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/main.css') }}">
+</head>
+<body class="flex min-h-screen flex-col text-gray-900">
+  <header class="bg-gray-900 text-white">
+    <nav aria-label="Основная навигация" class="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4">
+      <a href="/" class="text-xl font-medium">Анализатор страниц</a>
+      <a href="/urls" class="text-gray-300 hover:text-white">Сайты</a>
+    </nav>
+  </header>
+  {% for flash in messages %}
+    {% if flash.category == 'error' %}
+      <p role="alert" class="rounded-md border border-red-300 bg-red-100 px-4 py-4 text-red-950">{{ flash.message }}</p>
+    {% else %}
+      <p role="status" class="rounded-md border border-emerald-300 bg-emerald-100 px-4 py-4 text-emerald-950">{{ flash.message }}</p>
+    {% endif %}
+  {% endfor %}
+  <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="border-t border-gray-200 px-4 py-4 text-center">
+    <a href="https://ru.hexlet.io" class="text-blue-700 underline">Hexlet</a>
+  </footer>
+</body>
+</html>

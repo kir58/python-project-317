@@ -2,3 +2,13 @@
 @plugin "@tailwindcss/forms";
 
 @source "../../page_analyzer";
+
+@layer components {
+  .data-table {
+    @apply w-full border-collapse text-left;
+  }
+
+  .data-table :is(th, td) {
+    @apply border border-gray-300 px-2 py-2 align-top;
+  }
+}
