@@ -85,7 +85,7 @@ async def list_urls(
     urls = (await session.exec(select(Url).order_by(Url.id.desc()))).all()
     return templates.TemplateResponse(
         request=request,
-        name="index.html",
+        name="list.html",
         context={"urls": urls, "messages": get_flashed_messages(request)},
     )
 
