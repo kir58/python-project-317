@@ -27,7 +27,7 @@
                   >{{url.name }}</a
                 >
               </td>
-              <td>-</td>
+              <td>{{ last_checks[url.id].strftime('%Y-%m-%d %H:%M:%S') if last_checks.get(url.id) else '' }}</td>
               <td>-</td>
             </tr>
           {% endfor %}

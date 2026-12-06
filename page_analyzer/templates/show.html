@@ -22,7 +22,13 @@
   </table>
   <section aria-labelledby="checks-heading" class="mt-14">
     <h2 id="checks-heading" class="mb-4 text-3xl font-semibold">Проверки</h2>
-    <button type="button" disabled class="mb-2 rounded-md bg-blue-600 px-3 py-2 text-white disabled:cursor-not-allowed disabled:opacity-70">Запустить проверку</button>
+    <form method="post" action="/urls/{{ url.id }}/checks">
+      <input
+        type="submit"
+        class="cursor-pointer rounded bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 mb-2"
+        value="Запустить проверку"
+      />
+    </form>
     <div class="overflow-x-auto">
       <table class="data-table min-w-xl" data-test="checks">
         <thead>
@@ -35,7 +41,18 @@
             <th scope="col">Дата создания</th>
           </tr>
         </thead>
-        <tbody></tbody>
+        <tbody>
+        {% for check in checks %}
+        <tr class="hover:bg-gray-50">
+              <td>{{check.id }}</td>
+              <td>-</td>
+              <td>-</td>
+            <td>-</td>
+            <td>-</td>
+            <td>{{ check.created_at }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
       </table>
     </div>
   </section>

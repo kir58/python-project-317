@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import HttpUrl, TypeAdapter, ValidationError
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import select
@@ -20,7 +21,7 @@ from starlette.responses import RedirectResponse
 
 from page_analyzer.db import ENV_FILE, get_database_url, get_session_db
 from page_analyzer.flash import flash, get_flashed_messages
-from page_analyzer.models import Url
+from page_analyzer.models import Url, UrlCheck
 
 BASE_DIR = Path(__file__).resolve().parent
 url_adapter = TypeAdapter(HttpUrl)
@@ -73,8 +74,11 @@ async def url_detail(
     if not url:
         raise HTTPException(status_code=404, detail="URL not found")
 
+    result_checks = await session.exec(select(UrlCheck).where(UrlCheck.url_id == url_id).order_by(UrlCheck.id))
+    checks_list = result_checks.all()
+
     return templates.TemplateResponse(
-        request, "show.html", {"url": url, "messages": get_flashed_messages(request) }
+        request, "show.html", {"url": url, "messages": get_flashed_messages(request), "checks": checks_list }
     )
 
 @app.get("/urls", response_class=HTMLResponse)
@@ -83,10 +87,14 @@ async def list_urls(
     session: Annotated[AsyncSession, Depends(get_session_db)],
 ):
     urls = (await session.exec(select(Url).order_by(Url.id.desc()))).all()
+    stmt = select(UrlCheck.url_id, func.max(UrlCheck.created_at)).group_by(UrlCheck.url_id)
+    rows = (await session.exec(stmt)).all()
+    last_checks = dict(rows)
+
     return templates.TemplateResponse(
         request=request,
         name="list.html",
-        context={"urls": urls, "messages": get_flashed_messages(request)},
+        context={"urls": urls, "messages": get_flashed_messages(request), "last_checks": last_checks},
     )
 
 @app.post("/urls", response_class=RedirectResponse)
@@ -139,4 +147,25 @@ async def add_url(
         return RedirectResponse(f"/urls/{existing_url.id}", status_code=303)
 
     flash(request, f"{new_url.id} добавлена", "success")
-    return RedirectResponse(F"/urls/{new_url.id}", status_code=303)
+    return RedirectResponse(f"/urls/{new_url.id}", status_code=303)
+
+@app.post("/urls/{id}/checks", response_class=HTMLResponse)
+async def check_url(request: Request, id: int, session: Annotated[AsyncSession, Depends(get_session_db)]):
+    result = await  session.exec(select(Url).where(Url.id == id))
+    url = result.first()
+    if not url:
+        raise HTTPException(status_code=404, detail="URL not found")
+
+    url_check = UrlCheck(url_id=url.id)
+    session.add(url_check)
+
+    url_id = url.id
+    url_name = url.name
+    try:
+        await session.commit()
+        flash(request, "Страница успешно проверена", "success")
+    except IntegrityError:
+        await session.rollback()
+        flash(request, f"{url_name} уже добавлена на проверку", "error")
+
+    return RedirectResponse(f"/urls/{url_id}", status_code=303)
