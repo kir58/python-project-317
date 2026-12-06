@@ -1,3 +1,4 @@
 .idea
 /node_modules/
 /page_analyzer/static/app.css
+/.env

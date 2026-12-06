@@ -1,17 +1,137 @@
+from contextlib import asynccontextmanager
+from os import getenv
 from pathlib import Path
+from secrets import token_urlsafe
+from typing import Annotated
+from urllib.parse import urlparse
 
-from fastapi import FastAPI, Request
+from dotenv import dotenv_values
+from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import HttpUrl, TypeAdapter, ValidationError
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
+from starlette.middleware.sessions import SessionMiddleware
+from starlette.responses import RedirectResponse
+
+from page_analyzer.db import ENV_FILE, get_database_url, get_session_db
+from page_analyzer.flash import flash, get_flashed_messages
+from page_analyzer.models import Url
 
 BASE_DIR = Path(__file__).resolve().parent
+url_adapter = TypeAdapter(HttpUrl)
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    engine = create_async_engine(get_database_url(), pool_pre_ping=True)
+    app.state.db_engine = engine
+    try:
+        yield
+    finally:
+        await engine.dispose()
+
+
+app = FastAPI(lifespan=lifespan)
+on_render = getenv("RENDER") == "true"
+secret_key = getenv("SECRET_KEY") or dotenv_values(ENV_FILE).get("SECRET_KEY")
+if on_render and not secret_key:
+    raise RuntimeError("SECRET_KEY is required on Render")
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=secret_key or token_urlsafe(32),
+    https_only=on_render,
+)
+
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 
 
+
 @app.get("/", response_class=HTMLResponse)
-async def index(request: Request):
-    return templates.TemplateResponse(request=request, name="index.html")
+async def index(
+    request: Request,
+):
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={"messages": get_flashed_messages(request)},
+    )
+
+
+@app.get("/urls/{url_id}", response_class=HTMLResponse)
+async def url_detail(
+    request: Request,
+    url_id:int,
+    session: Annotated[AsyncSession, Depends(get_session_db)],
+):
+    result = await  session.exec(select(Url).where(Url.id == url_id))
+    url = result.first()
+    if not url:
+        raise HTTPException(status_code=404, detail="URL not found")
+
+    return templates.TemplateResponse(
+        request, "show.html", {"url": url, "messages": get_flashed_messages(request) }
+    )
+
+@app.get("/urls", response_class=HTMLResponse)
+async def list_urls(
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session_db)],
+):
+    urls = (await session.exec(select(Url).order_by(Url.id.desc()))).all()
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={"urls": urls, "messages": get_flashed_messages(request)},
+    )
+
+@app.post("/urls", response_class=RedirectResponse)
+async def add_url(
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session_db)],
+    url: Annotated[str, Form()] = "",
+):
+    raw_url = url.strip()
+    error_message = None
+    if not raw_url:
+        error_message = "No URL provided"
+    elif len(url) > 255:
+        error_message = "URL too long"
+    else:
+        try:
+            validated_url = url_adapter.validate_python(raw_url)
+        except ValidationError:
+            error_message = "Введите корректный HTTP или HTTPS URL (например, https://example.com)."
+
+    if error_message:
+        flash(request, error_message, "error")
+        return templates.TemplateResponse(request=request, name="index.html", status_code=422, context={"messages": get_flashed_messages(request)})
+
+    parsed = urlparse(str(validated_url))
+    normalized_url = f"{parsed.scheme}://{parsed.netloc}"
+    existing = await session.exec(select(Url).where(Url.name == normalized_url))
+    existing_url = existing.first()
+
+    if  existing_url:
+        flash(request, f"{existing_url} уже добавлена", "error")
+        return RedirectResponse(f"/urls/{existing_url.id}", status_code=303)
+
+    new_url = Url(name=normalized_url)
+    session.add(new_url)
+
+    try:
+        await session.commit()
+        await session.refresh(new_url)
+    except IntegrityError:
+        await session.rollback()
+        result = await session.execute(select(Url).where(Url.name == normalized_url))
+        existing_url = result.scalar_one()
+        flash(request, f"{existing_url} уже добавлена", "error")
+        return RedirectResponse(f"/urls/{existing_url.id}", status_code=303)
+
+    flash(request, f"{new_url.id} добавлена", "success")
+    return RedirectResponse(F"/urls/{new_url.id}", status_code=303)

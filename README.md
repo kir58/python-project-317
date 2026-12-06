@@ -18,11 +18,16 @@ git clone https://github.com/kir58/python-project-317.git
 cd python-project-317
 uv sync
 make styles
+make migrate
+uv run pytest
 ```
 
 ## Использование
 
 ```bash
+DATABASE_URL=postgresql://user:password@localhost:5432/page_analyzer
+# user, password и page_analyzer нужно заменить своими значениями
+
 uv run fastapi dev
 uv run ruff check .
 uv run python -m pytest

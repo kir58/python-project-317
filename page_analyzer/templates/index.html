@@ -7,6 +7,11 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/main.css') }}">
   </head>
   <body class="px-4 text-gray-900">
+     {% for flash in messages %}
+        <div class="alert alert-{{ 'danger' if flash.category == 'error' else flash.category }} rounded-0 m-0" role="alert">
+            {{ flash.message }}
+        </div>
+    {% endfor %}
     <main class="mx-auto my-4 max-w-3xl rounded-lg border border-gray-200 bg-gray-50 p-6 sm:p-12">
       <h1 class="mb-2 text-4xl font-normal sm:text-6xl">Анализатор страниц</h1>
       <p class="mb-4 text-lg">Бесплатно проверяйте сайты на SEO-пригодность</p>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Анализатор страниц</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/main.css') }}">
+  </head>
+  <body class="px-4 text-gray-900">
+     {% for flash in messages %}
+        <div class="alert alert-{{ 'danger' if flash.category == 'error' else flash.category }} rounded-0 m-0" role="alert">
+            {{ flash.message }}
+        </div>
+    {% endfor %}
+     {% if urls %}
+        <table
+          class="w-full border border-gray-300 text-left whitespace-nowrap"
+          data-test="urls"
+        >
+          <thead>
+            <tr>
+              <th class="border border-gray-300 px-3 py-2">ID</th>
+              <th class="border border-gray-300 px-3 py-2">Имя</th>
+              <th class="border border-gray-300 px-3 py-2">Последняя проверка</th>
+              <th class="border border-gray-300 px-3 py-2">Код ответа</th>
+            </tr>
+          </thead>
+          <tbody>
+             {% for url in urls %}
+            <tr class="hover:bg-gray-50">
+              <td class="border border-gray-300 px-3 py-2">{{url.id }}</td>
+              <td class="border border-gray-300 px-3 py-2">
+                <a class="text-blue-600 hover:underline" href="/urls/{{ url.id }}"
+                  >{{url.name }}</a
+                >
+              </td>
+              <td class="border border-gray-300 px-3 py-2">-</td>
+              <td class="border border-gray-300 px-3 py-2">-</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+      <p>Cписок пуст</p>
+    {% endif %}
+  </body>
+</html>

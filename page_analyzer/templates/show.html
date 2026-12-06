@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сайт: {{ url.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/main.css') }}">
+</head>
+<body class="min-vh-100 d-flex flex-column">
+
+
+    <header class="flex-shrink-0">
+        <nav class="navbar navbar-expand-md navbar-dark bg-dark px-3">
+            <a class="navbar-brand" href="/">Анализатор страниц</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Сайты</a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+
+    {% for flash in messages %}
+        <div class="alert alert-{{ 'danger' if flash.category == 'error' else flash.category }} rounded-0 m-0" role="alert">
+            {{ flash.message }}
+        </div>
+    {% endfor %}
+    <main class="flex-grow-1">
+        <div class="container-lg mt-3">
+            <h1>Сайт: {{ url.name }}</h1>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover text-nowrap" data-test="url">
+                    <tbody>
+                        <tr>
+                            <td>ID</td>
+                            <td>{{ url.id }}</td>
+                        </tr>
+                        <tr>
+                            <td>Имя</td>
+                            <td>{{ url.name }}</td>
+                        </tr>
+                        <tr>
+                            <td>Дата создания</td>
+                            <td>-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 class="mt-5 mb-3">Проверки</h2>
+            <form method="post" action="/urls/{{ url.id }}/checks">
+                <input type="submit" class="btn btn-primary" value="Запустить проверку">
+            </form>
+
+            <table class="table table-bordered table-hover mt-3" data-test="checks">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Код ответа</th>
+                        <th>h1</th>
+                        <th>title</th>
+                        <th>description</th>
+                        <th>Дата создания</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </main>
