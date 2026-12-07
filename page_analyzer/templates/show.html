@@ -45,7 +45,7 @@
         {% for check in checks %}
         <tr class="hover:bg-gray-50">
               <td>{{check.id }}</td>
-              <td>-</td>
+              <td>{{ '' if check.status_code == None else check.status_code }}</td>
               <td>-</td>
             <td>-</td>
             <td>-</td>

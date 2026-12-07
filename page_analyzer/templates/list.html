@@ -27,8 +27,8 @@
                   >{{url.name }}</a
                 >
               </td>
-              <td>{{ last_checks[url.id].strftime('%Y-%m-%d %H:%M:%S') if last_checks.get(url.id) else '' }}</td>
-              <td>-</td>
+              <td>{{ last_checks[url.id].created_at.strftime('%Y-%m-%d %H:%M:%S') if last_checks.get(url.id).created_at else '' }}</td>
+              <td>{{ last_checks[url.id].status_code if last_checks.get(url.id).status_code else '' }}</td>
             </tr>
           {% endfor %}
           </tbody>

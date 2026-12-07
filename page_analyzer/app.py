@@ -2,16 +2,16 @@ from contextlib import asynccontextmanager
 from os import getenv
 from pathlib import Path
 from secrets import token_urlsafe
-from typing import Annotated
+from typing import Annotated, NamedTuple
 from urllib.parse import urlparse
 
+import httpx
 from dotenv import dotenv_values
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import HttpUrl, TypeAdapter, ValidationError
-from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import select
@@ -81,20 +81,26 @@ async def url_detail(
         request, "show.html", {"url": url, "messages": get_flashed_messages(request), "checks": checks_list }
     )
 
+class CheckResult(NamedTuple):
+    url_id: int
+    created_at: str | None
+    status_code: int | None
+
 @app.get("/urls", response_class=HTMLResponse)
 async def list_urls(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session_db)],
 ):
     urls = (await session.exec(select(Url).order_by(Url.id.desc()))).all()
-    stmt = select(UrlCheck.url_id, func.max(UrlCheck.created_at)).group_by(UrlCheck.url_id)
+    stmt = select(UrlCheck.url_id, UrlCheck.created_at, UrlCheck.status_code).distinct(UrlCheck.url_id).order_by(UrlCheck.url_id, UrlCheck.created_at.desc(), UrlCheck.id.desc())
     rows = (await session.exec(stmt)).all()
-    last_checks = dict(rows)
+
+    last_checks = { row[0] : CheckResult(*row) for row in rows }
 
     return templates.TemplateResponse(
         request=request,
         name="list.html",
-        context={"urls": urls, "messages": get_flashed_messages(request), "last_checks": last_checks},
+        context={"urls": urls, "messages": get_flashed_messages(request), "last_checks": last_checks  },
     )
 
 @app.post("/urls", response_class=RedirectResponse)
@@ -156,8 +162,19 @@ async def check_url(request: Request, id: int, session: Annotated[AsyncSession, 
     if not url:
         raise HTTPException(status_code=404, detail="URL not found")
 
-    url_check = UrlCheck(url_id=url.id)
+    try:
+        async with httpx.AsyncClient() as client:
+            r = await client.get(url.name)
+            r.raise_for_status()
+    except httpx.HTTPError:
+        flash(request, "сайт не доступен", "error")
+        return  RedirectResponse(f"/urls/{id}", status_code=303)
+
+
+    url_check = UrlCheck(url_id=url.id, status_code=r.status_code)
     session.add(url_check)
+
+
 
     url_id = url.id
     url_name = url.name
