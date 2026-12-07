@@ -6,6 +6,7 @@ from typing import Annotated, NamedTuple
 from urllib.parse import urlparse
 
 import httpx
+from bs4 import BeautifulSoup
 from dotenv import dotenv_values
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -163,15 +164,26 @@ async def check_url(request: Request, id: int, session: Annotated[AsyncSession, 
         raise HTTPException(status_code=404, detail="URL not found")
 
     try:
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=10.0)) as client:
             r = await client.get(url.name)
             r.raise_for_status()
+            soup = BeautifulSoup(r.text, 'html.parser')
+            h1_tag = soup.find("h1")
+            title_tag = soup.find("title")
+            description_tag = soup.find("meta", attrs={"name": "description"})
+
+            h1 = h1_tag.get_text(" ", strip=True) if h1_tag else None
+            title = title_tag.get_text(" ", strip=True) if title_tag else None
+            description = description_tag.get("content") if description_tag else None
+    except httpx.ConnectTimeout:
+        flash(request, "Не удалось подключиться к сайту вовремя", "error")
+        return RedirectResponse(f"/urls/{id}", status_code=303)
     except httpx.HTTPError:
-        flash(request, "сайт не доступен", "error")
-        return  RedirectResponse(f"/urls/{id}", status_code=303)
+        flash(request, "Сайт недоступен", "error")
+        return RedirectResponse(f"/urls/{id}", status_code=303)
 
 
-    url_check = UrlCheck(url_id=url.id, status_code=r.status_code)
+    url_check = UrlCheck(url_id=url.id, status_code=r.status_code, title=title, description=description, h1=h1)
     session.add(url_check)
 
 

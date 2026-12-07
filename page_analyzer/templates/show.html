@@ -44,11 +44,11 @@
         <tbody>
         {% for check in checks %}
         <tr class="hover:bg-gray-50">
-              <td>{{check.id }}</td>
-              <td>{{ '' if check.status_code == None else check.status_code }}</td>
-              <td>-</td>
-            <td>-</td>
-            <td>-</td>
+            <td>{{check.id }}</td>
+            <td>{{ '' if check.status_code == None else check.status_code }}</td>
+            <td>{{ ('' if check.h1 == None else check.h1) | truncate(200, true, '...', 0) }}</td>
+            <td>{{ ('' if check.title == None else check.title) | truncate(200, true, '...', 0)  }}</td>
+            <td>{{ ('' if check.description == None else check.description) | truncate(200, true, '...', 0) }}</td>
             <td>{{ check.created_at }}</td>
             </tr>
         {% endfor %}
