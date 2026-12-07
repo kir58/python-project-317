@@ -153,7 +153,7 @@ async def add_url(
         flash(request, f"{existing_url} уже добавлена", "error")
         return RedirectResponse(f"/urls/{existing_url.id}", status_code=303)
 
-    flash(request, f"{new_url.id} добавлена", "success")
+    flash(request, "Страница успешно добавлена", "success")
     return RedirectResponse(f"/urls/{new_url.id}", status_code=303)
 
 @app.post("/urls/{id}/checks", response_class=HTMLResponse)
