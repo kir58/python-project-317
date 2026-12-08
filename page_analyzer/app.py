@@ -137,7 +137,7 @@ async def add_url(
     existing_url = existing.first()
 
     if  existing_url:
-        flash(request, f"{existing_url} уже добавлена", "error")
+        flash(request, "Страница уже существует", "error")
         return RedirectResponse(f"/urls/{existing_url.id}", status_code=303)
 
     new_url = Url(name=normalized_url)
@@ -150,7 +150,7 @@ async def add_url(
         await session.rollback()
         result = await session.execute(select(Url).where(Url.name == normalized_url))
         existing_url = result.scalar_one()
-        flash(request, f"{existing_url} уже добавлена", "error")
+        flash(request, "Страница уже существует", "error")
         return RedirectResponse(f"/urls/{existing_url.id}", status_code=303)
 
     flash(request, "Страница успешно добавлена", "success")
