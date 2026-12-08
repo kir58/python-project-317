@@ -179,7 +179,7 @@ async def check_url(request: Request, id: int, session: Annotated[AsyncSession, 
         flash(request, "Не удалось подключиться к сайту вовремя", "error")
         return RedirectResponse(f"/urls/{id}", status_code=303)
     except httpx.HTTPError:
-        flash(request, "Сайт недоступен", "error")
+        flash(request, "Произошла ошибка при проверке", "error")
         return RedirectResponse(f"/urls/{id}", status_code=303)
 
 
