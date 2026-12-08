@@ -120,7 +120,7 @@ async def add_url(
         try:
             validated_url = url_adapter.validate_python(raw_url)
         except ValidationError:
-            error_message = "Введите корректный HTTP или HTTPS URL (например, https://example.com)."
+            error_message = "Некорректный URL"
 
     if error_message:
         flash(request, error_message, "error")
